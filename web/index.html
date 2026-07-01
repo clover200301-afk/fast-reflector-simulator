@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAST 主动反射面 · 交互式仿真</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="logo">🛰️</span>
+        <div>
+          <h1>FAST 主动反射面 · 交互仿真</h1>
+          <p class="sub">2021 CUMCM A 题调节策略实时演示 · 中国天眼 500 m 口径射电望远镜</p>
+        </div>
+      </div>
+      <div id="metrics">
+        <div class="metric"><label>方位角 α</label><span id="m-alpha">0.0°</span></div>
+        <div class="metric"><label>仰角 β</label><span id="m-beta">90.0°</span></div>
+        <div class="metric"><label>抛物面焦距 f</label><span id="m-f">–</span></div>
+        <div class="metric"><label>参与节点</label><span id="m-nact">–</span></div>
+        <div class="metric"><label>|δ|<sub>max</sub></label><span id="m-dmax">–</span></div>
+        <div class="metric"><label>RMS δ</label><span id="m-drms">–</span></div>
+        <div class="metric"><label>接收比 η</label><span id="m-eta">–</span></div>
+        <div class="metric compare"><label>vs 基准球面</label><span id="m-gain">–</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section id="stage">
+        <canvas id="canvas"></canvas>
+        <div id="loading">正在加载 FAST 数据…</div>
+        <div id="legend">
+          <div><span class="dot" style="background:#1e40af"></span> δ &lt; 0 (向球心)</div>
+          <div><span class="dot" style="background:#f8fafc"></span> δ ≈ 0</div>
+          <div><span class="dot" style="background:#dc2626"></span> δ &gt; 0 (远离球心)</div>
+          <div><span class="dot" style="background:#22c55e"></span> 命中焦盘的面板</div>
+          <div><span class="dot" style="background:#fbbf24"></span> 300 m 口径边界</div>
+          <div><span class="dot" style="background:#10b981"></span> 馈源舱 (Ø1 m)</div>
+        </div>
+        <div id="axes-hint">📐 鼠标左键旋转 · 右键平移 · 滚轮缩放</div>
+      </section>
+
+      <aside id="panel">
+        <div class="pane">
+          <h3>🎯 观测目标</h3>
+          <div class="row">
+            <label>方位角 α</label>
+            <input type="range" id="s-alpha" min="0" max="360" step="0.1" value="0" />
+            <span id="v-alpha">0°</span>
+          </div>
+          <div class="row">
+            <label>仰角 β</label>
+            <input type="range" id="s-beta" min="5" max="90" step="0.1" value="90" />
+            <span id="v-beta">90°</span>
+          </div>
+          <div class="preset-row">
+            <button data-preset="p1">问题 1 (0°, 90°)</button>
+            <button data-preset="p2">问题 2 (36.795°, 78.169°)</button>
+            <button data-preset="rnd">随机方位</button>
+          </div>
+        </div>
+
+        <div class="pane">
+          <h3>⚙️ 调节策略</h3>
+          <div class="radio-row">
+            <label><input type="radio" name="mode" value="working" checked /> 工作抛物面（论文方案）</label>
+            <label><input type="radio" name="mode" value="baseline" /> 基准球面（未调节）</label>
+          </div>
+          <div class="hint">切换后立即重算所有节点位移 δ、抛物面顶点与接收比。</div>
+        </div>
+
+        <div class="pane">
+          <h3>💡 光线追踪</h3>
+          <div class="row">
+            <label>光线数量</label>
+            <input type="range" id="s-rays" min="0" max="2000" step="50" value="300" />
+            <span id="v-rays">300</span>
+          </div>
+          <div class="hint">增大数量提高 η 精度；设为 0 隐藏光线可视化以提升帧率。</div>
+        </div>
+
+        <div class="pane">
+          <h3>👀 显示开关</h3>
+          <div class="check-grid">
+            <label><input type="checkbox" id="c-sphere" /> 基准球面</label>
+            <label><input type="checkbox" id="c-cables" checked /> 主索网</label>
+            <label><input type="checkbox" id="c-panels" checked /> 反射面板</label>
+            <label><input type="checkbox" id="c-rays" checked /> 光线</label>
+            <label><input type="checkbox" id="c-aperture" checked /> 口径圆</label>
+            <label><input type="checkbox" id="c-cabin" checked /> 馈源舱</label>
+            <label><input type="checkbox" id="c-actuators" /> 促动器杆</label>
+            <label><input type="checkbox" id="c-axes" /> 坐标轴</label>
+          </div>
+        </div>
+
+        <div class="pane">
+          <h3>📊 边长与位移诊断</h3>
+          <div class="diag">
+            <div>顶点 V = <span id="d-vertex">–</span></div>
+            <div>焦点 P = <span id="d-focus">–</span></div>
+            <div>主索边长最大相对变化 = <span id="d-edge">–</span></div>
+            <div>超促动器行程节点 = <span id="d-over">–</span></div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <h3>💾 导出</h3>
+          <button id="btn-export">下载 result.csv (当前 α,β)</button>
+          <div class="hint">CSV 包含每个受控节点的 δ 及新坐标。</div>
+        </div>
+
+        <details class="pane teach">
+          <summary>📖 论文模型速览</summary>
+          <div class="teach-body">
+            <p><b>问题 1</b>：以 <em>z</em> 轴为对称轴，抛物面 x²+y² = 4f(z − z<sub>v</sub>) 一维搜索最优顶点。焦点在焦径比 F/R = 0.466 决定的焦面上。</p>
+            <p><b>问题 2</b>：用罗德里格斯矩阵 R 把 CS 方向旋至 +z，化归到问题 1，再反变换。</p>
+            <p><b>问题 3</b>：每块面板视为平面三角形，蒙特卡罗从其内均匀采样入射光，按面板法向反射，与焦盘平面相交，落入 0.5 m 圆盘者计入。</p>
+            <p class="ref">论文全文见 <code>paper/FAST主动反射面形状调节.md</code>。</p>
+          </div>
+        </details>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

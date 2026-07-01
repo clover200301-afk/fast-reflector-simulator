@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 后台服务器/临时输出
+*.log
+.claude/
+
+# 用户可再生成的中间数据 (build_web_data.py 一键重建)
+# 若希望仓库自带, 注释掉下一行
+# web/data/fast_data.json

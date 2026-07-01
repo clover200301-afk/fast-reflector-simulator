@@ -1,0 +1,9 @@
+{
+  "n_panels_in_aperture": 1295,
+  "total_projected_area_m2": 66683.36979365727,
+  "received_area_baseline_m2": 583.0263739951376,
+  "received_area_working_m2": 812.873715720995,
+  "eta_baseline": 0.008761235120198536,
+  "eta_working": 0.012190051556127466,
+  "ratio_improvement": 1.3913622210667518
+}
